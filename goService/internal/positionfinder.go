@@ -13,7 +13,7 @@ func RocketPositionCalculator(rocketdata helpers.RocketPositionParameter[float64
 	defer mu.Unlock()
 	var ax float64 = (rocketdata.ThrustX - rocketdata.DragX) / rocketdata.Mass
 	var ay float64 = (rocketdata.ThrustY - rocketdata.DragY - (constants.G0 * rocketdata.Mass)) / rocketdata.Mass
-	timestep := 0.1
+	timestep := 1.0
 	
 
 	var velocityX float64 = rocketdata.VelocityX + ax*timestep

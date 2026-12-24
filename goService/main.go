@@ -1,28 +1,16 @@
 package main
 
 import (
-	// "encoding/json"
+	"encoding/json"
 	"fmt"
 	"log"
 	"net"
 	"net/http"
 
-	// "time"
-
-	// "os"
-	// "sync"
-
-	// "io"
-
-	// "github.com/Anandhu3301/satelliteGohelper/constants"
-	// "github.com/Anandhu3301/satelliteGohelper/helpers"
+	"github.com/Anandhu3301/satelliteGohelper/constants"
 	"github.com/Anandhu3301/satelliteGohelper/satellitecalculations"
 
 	"github.com/gorilla/websocket"
-	// "github.com/Anandhu3301/selliteGohelper/internal"
-	// "github.com/Anandhu3301/satelliteGohelper/satellitecalculations"
-	// "github.com/Anandhu3301/satelliteGohelper/structs"
-	// "github.com/gin-gonic/gin"
 )
 
 // func handleEndpoint1(c *gin.Context) {
@@ -156,11 +144,29 @@ func wsHandler(w http.ResponseWriter, r *http.Request) {
 	if ok {
 		tcpConn.SetNoDelay(true)
 	}
-	satellitecalculations.StimulationCalculation(conn)
+	vehicleID := r.URL.Query().Get("vehicle")
+	if vehicleID == "" {
+		vehicleID = "gslv-mk3"
+	}
+	satellitecalculations.StimulationCalculationByVehicle(conn, vehicleID)
+}
+
+func vehiclesHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	vehicles := constants.GetAvailableVehicles()
+	if err := json.NewEncoder(w).Encode(vehicles); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
 }
 
 func main() {
 	http.HandleFunc("/orbitalStream", wsHandler)
-	fmt.Println("WebSocket server listening on http://localhost:8080/ws/orbitalStream")
+	http.HandleFunc("/vehicles", vehiclesHandler)
+	fmt.Println("WebSocket server listening on http://localhost:8080/orbitalStream")
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }

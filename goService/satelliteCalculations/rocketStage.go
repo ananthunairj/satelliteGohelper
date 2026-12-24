@@ -22,10 +22,10 @@ import (
 // }
 
 func ThrustCalculator(thrust float64, angle float64) (helpers.TwoDContainer[float64], error) {
-
+	rad := angle * math.Pi / 180.0
 	return helpers.TwoDContainer[float64]{
-		XAxis: math.Cos(angle) * thrust,
-		YAxis: math.Sin(angle) * thrust,
+		XAxis: math.Cos(rad) * thrust,
+		YAxis: math.Sin(rad) * thrust,
 	}, nil
 }
 
@@ -40,8 +40,12 @@ func RemainingMassCalculator(massvalue float64, fuelburnrate float64) (float64,e
 }
 
 func StimulationCalculation(ws *websocket.Conn) {
+	StimulationCalculationByVehicle(ws, "gslv-mk3")
+}
 
-	rocketData := constants.GetAllRocketData()
+func StimulationCalculationByVehicle(ws *websocket.Conn, vehicleID string) {
+
+	rocketData := constants.GetRocketDataByVehicle(vehicleID)
 	firstStageMass := rocketData[0][2] + rocketData[0][3] + rocketData[1][2] + rocketData[1][3] + rocketData[2][2] + rocketData[2][3]
 	secondStageMass := rocketData[1][2] + rocketData[1][3] + rocketData[2][2] + rocketData[2][3]
 	thirdStageMass := rocketData[2][2] + rocketData[2][3]
@@ -93,6 +97,9 @@ func StimulationCalculation(ws *websocket.Conn) {
 			positionX, positionY = result.PositionX, result.PositionY
 			velocityX, velocityY = result.VelocityX, result.VelocityY
 			velocity = result.Velocity
+			x, y = result.PositionX, result.PositionY
+			vx, vy = result.VelocityX, result.VelocityY
+			v = result.Velocity
 			m.Unlock()
 
 			timeCounter++
