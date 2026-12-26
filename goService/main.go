@@ -9,7 +9,7 @@ import (
 	"os"
 
 	"github.com/Anandhu3301/satelliteGohelper/constants"
-	"github.com/Anandhu3301/satelliteGohelper/satellitecalculations"
+	"github.com/Anandhu3301/satelliteGohelper/satelliteCalculations"
 
 	"github.com/gorilla/websocket"
 )
