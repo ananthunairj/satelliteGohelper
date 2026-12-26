@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 
 	"github.com/Anandhu3301/satelliteGohelper/constants"
 	"github.com/Anandhu3301/satelliteGohelper/satellitecalculations"
@@ -164,9 +165,22 @@ func vehiclesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func healthHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`{"status":"ok"}`))
+}
+
 func main() {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	http.HandleFunc("/health", healthHandler)
 	http.HandleFunc("/orbitalStream", wsHandler)
 	http.HandleFunc("/vehicles", vehiclesHandler)
-	fmt.Println("WebSocket server listening on http://localhost:8080/orbitalStream")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	fmt.Printf("goService listening on :%s\n", port)
+	log.Fatal(http.ListenAndServe(":"+port, nil))
 }
