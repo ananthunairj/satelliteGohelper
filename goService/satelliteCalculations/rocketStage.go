@@ -46,10 +46,14 @@ func StimulationCalculation(ws *websocket.Conn) {
 func StimulationCalculationByVehicle(ws *websocket.Conn, vehicleID string) {
 
 	rocketData := constants.GetRocketDataByVehicle(vehicleID)
-	firstStageMass := rocketData[0][2] + rocketData[0][3] + rocketData[1][2] + rocketData[1][3] + rocketData[2][2] + rocketData[2][3]
-	secondStageMass := rocketData[1][2] + rocketData[1][3] + rocketData[2][2] + rocketData[2][3]
-	thirdStageMass := rocketData[2][2] + rocketData[2][3]
-	mass := [3]float64{firstStageMass, secondStageMass, thirdStageMass}
+	mass := make([]float64, len(rocketData))
+	for idx := 0; idx < len(rocketData); idx++ {
+		total := 0.0
+		for j := idx; j < len(rocketData); j++ {
+			total += rocketData[j][2] + rocketData[j][3]
+		}
+		mass[idx] = total
+	}
 
 	timeCounter := 1
 	positionX, positionY := 0.0, 0.0
@@ -92,6 +96,7 @@ func StimulationCalculationByVehicle(ws *websocket.Conn, vehicleID string) {
 			result, _ := internal.RocketPositionCalculator(params)
 			result.Angle = angle
 			result.Time = float64(timeCounter)
+			result.Stage = i + 1
 
 			m.Lock()
 			positionX, positionY = result.PositionX, result.PositionY

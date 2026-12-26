@@ -52,6 +52,7 @@ type RocketPositionResult struct {
 	Velocity      float64 `json:"Velocity"`
 	Acceleration  float64 `json:"Acceleration"`
 	Time          float64 `json:"Time"`
+	Stage         int     `json:"Stage,omitempty"`
 }
 
 type StimulationResult struct {

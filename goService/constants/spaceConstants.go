@@ -26,6 +26,7 @@ const (
 	StageOne   helpers.StageType = "booster"
 	StageTwo   helpers.StageType = "propellant"
 	StageThree helpers.StageType = "cryogenic"
+	StageFour  helpers.StageType = "upper"
 )
 
 var rocketData RocketComponentMap = RocketComponentMap{
@@ -88,13 +89,16 @@ type StageSummary struct {
 }
 
 type LaunchVehicleSpec struct {
-	ID          string             `json:"id"`
-	Name        string             `json:"name"`
-	Agency      string             `json:"agency"`
-	TargetOrbit string             `json:"targetOrbit"`
-	Stages      RocketComponentMap `json:"-"`
-	StageSpecs  []StageSummary     `json:"stages"`
+	ID          string              `json:"id"`
+	Name        string              `json:"name"`
+	Agency      string              `json:"agency"`
+	TargetOrbit string              `json:"targetOrbit"`
+	StageOrder  []helpers.StageType `json:"-"`
+	Stages      RocketComponentMap  `json:"-"`
+	StageSpecs  []StageSummary      `json:"stages"`
 }
+
+var defaultThreeStages = []helpers.StageType{StageOne, StageTwo, StageThree}
 
 var launchVehicles = map[string]LaunchVehicleSpec{
 	"gslv-mk3": {
@@ -102,6 +106,7 @@ var launchVehicles = map[string]LaunchVehicleSpec{
 		Name:        "GSLV Mk III (LVM3)",
 		Agency:      "ISRO",
 		TargetOrbit: "GTO / Lunar",
+		StageOrder:  defaultThreeStages,
 		Stages:      rocketData,
 	},
 	"gslv-mk2": {
@@ -109,6 +114,7 @@ var launchVehicles = map[string]LaunchVehicleSpec{
 		Name:        "GSLV Mk II",
 		Agency:      "ISRO",
 		TargetOrbit: "GTO / LEO",
+		StageOrder:  defaultThreeStages,
 		Stages: RocketComponentMap{
 			StageOne: {
 				Thrust:   4846.9e3 + 760e3*4,
@@ -141,6 +147,7 @@ var launchVehicles = map[string]LaunchVehicleSpec{
 		Name:        "PSLV-XL",
 		Agency:      "ISRO",
 		TargetOrbit: "SSO / LEO",
+		StageOrder:  []helpers.StageType{StageOne, StageTwo, StageThree, StageFour},
 		Stages: RocketComponentMap{
 			StageOne: {
 				Thrust:   4800e3 + 719e3*6,
@@ -166,6 +173,14 @@ var launchVehicles = map[string]LaunchVehicleSpec{
 				Burntime: 83,
 				Diameter: 2.0,
 			},
+			StageFour: {
+				Thrust:   14700,
+				Isp:      308,
+				DryMass:  873,
+				Fuel:     2500,
+				Burntime: 525,
+				Diameter: 1.3,
+			},
 		},
 	},
 	"falcon-9": {
@@ -173,6 +188,7 @@ var launchVehicles = map[string]LaunchVehicleSpec{
 		Name:        "Falcon 9 Block 5",
 		Agency:      "SpaceX",
 		TargetOrbit: "LEO / GTO",
+		StageOrder:  []helpers.StageType{StageOne, StageTwo},
 		Stages: RocketComponentMap{
 			StageOne: {
 				Thrust:   7607e3,
@@ -190,14 +206,6 @@ var launchVehicles = map[string]LaunchVehicleSpec{
 				Burntime: 397,
 				Diameter: 3.66,
 			},
-			StageThree: {
-				Thrust:   0,
-				Isp:      1,
-				DryMass:  0,
-				Fuel:     0,
-				Burntime: 0,
-				Diameter: 3.66,
-			},
 		},
 	},
 	"saturn-v": {
@@ -205,6 +213,7 @@ var launchVehicles = map[string]LaunchVehicleSpec{
 		Name:        "Saturn V",
 		Agency:      "NASA",
 		TargetOrbit: "TLI / LEO",
+		StageOrder:  defaultThreeStages,
 		Stages: RocketComponentMap{
 			StageOne: {
 				Thrust:   34020e3,
@@ -237,6 +246,7 @@ var launchVehicles = map[string]LaunchVehicleSpec{
 		Name:        "Ariane 5 ECA",
 		Agency:      "ESA / Arianespace",
 		TargetOrbit: "GTO",
+		StageOrder:  defaultThreeStages,
 		Stages: RocketComponentMap{
 			StageOne: {
 				Thrust:   7080e3 * 2,
@@ -274,8 +284,7 @@ func GetRocketDataByVehicle(vehicleID string) [][]float64 {
 		spec = launchVehicles["gslv-mk3"]
 	}
 	var alldata [][]float64
-	stageOrder := [3]helpers.StageType{StageOne, StageTwo, StageThree}
-	for _, stage := range stageOrder {
+	for _, stage := range spec.StageOrder {
 		component := spec.Stages[stage]
 		stageData := []float64{
 			component[Thrust],
@@ -291,12 +300,11 @@ func GetRocketDataByVehicle(vehicleID string) [][]float64 {
 }
 
 func GetAvailableVehicles() []LaunchVehicleSpec {
-	stageOrder := [3]helpers.StageType{StageOne, StageTwo, StageThree}
 	vehicles := make([]LaunchVehicleSpec, 0, len(vehicleOrder))
 	for _, id := range vehicleOrder {
 		spec := launchVehicles[id]
-		stages := make([]StageSummary, 0, len(stageOrder))
-		for _, stage := range stageOrder {
+		stages := make([]StageSummary, 0, len(spec.StageOrder))
+		for _, stage := range spec.StageOrder {
 			c := spec.Stages[stage]
 			stages = append(stages, StageSummary{
 				Stage:    string(stage),
