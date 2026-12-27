@@ -2,11 +2,9 @@ package satellitecalculations
 
 import (
 	"encoding/json"
-	"time"
-	// "fmt"
 	"log"
 	"math"
-	"sync"
+	"time"
 
 	"github.com/Anandhu3301/satelliteGohelper/constants"
 	"github.com/Anandhu3301/satelliteGohelper/helpers"
@@ -43,8 +41,8 @@ func StimulationCalculation(ws *websocket.Conn) {
 	StimulationCalculationByVehicle(ws, "gslv-mk3")
 }
 
-func StimulationCalculationByVehicle(ws *websocket.Conn, vehicleID string) {
-
+// ComputeVehicleTrajectory simulates all stages of the selected launch vehicle and returns per-second telemetry.
+func ComputeVehicleTrajectory(vehicleID string) []helpers.RocketPositionResult {
 	rocketData := constants.GetRocketDataByVehicle(vehicleID)
 	mass := make([]float64, len(rocketData))
 	for idx := 0; idx < len(rocketData); idx++ {
@@ -55,31 +53,27 @@ func StimulationCalculationByVehicle(ws *websocket.Conn, vehicleID string) {
 		mass[idx] = total
 	}
 
+	results := make([]helpers.RocketPositionResult, 0, 1200)
 	timeCounter := 1
-	positionX, positionY := 0.0, 0.0
-	velocityX, velocityY := 0.0, 0.0
-	velocity := 0.0
-	packetCount := 0
-
-	var m sync.RWMutex
+	x, y := 0.0, 0.0
+	vx, vy := 0.0, 0.0
+	v := 0.0
 
 	for i := 0; i < len(rocketData); i++ {
-		x, y := positionX, positionY
-		vx, vy := velocityX, velocityY
-		v := velocity
 		burnTime := uint(0)
 		fuelBurned, _ := FuelBurnRate(rocketData[i][1], rocketData[i][0])
-		// massSlice := mass[:]
-		dragForce := helpers.DragForceStruct[float64]{Diameter: int(rocketData[i][5])}
+		stageEndMass := mass[i] - rocketData[i][3]
+		dragForce := helpers.DragForceStruct[float64]{Diameter: rocketData[i][5]}
 
-		for rocketData[i][4] > float64(burnTime) && mass[i] > rocketData[i][2] {
+		for rocketData[i][4] > float64(burnTime) && mass[i] > stageEndMass+0.01 {
 			dragForce.VelocityX, dragForce.VelocityY = vx, vy
 			dragForce.Height, dragForce.Velocity = y, v
 
 			dragResult, _ := internal.DragForceCalculator(dragForce)
 			angle := helpers.InterPolatePitch(float64(timeCounter))
 			thrustResult, _ := ThrustCalculator(rocketData[i][0], angle)
-			mass[i],_ = RemainingMassCalculator(mass[i], fuelBurned)
+			stepBurn := math.Min(fuelBurned, mass[i]-stageEndMass)
+			mass[i], _ = RemainingMassCalculator(mass[i], stepBurn)
 
 			params := helpers.RocketPositionParameter[float64]{
 				ThrustX:   thrustResult.XAxis,
@@ -97,30 +91,35 @@ func StimulationCalculationByVehicle(ws *websocket.Conn, vehicleID string) {
 			result.Angle = angle
 			result.Time = float64(timeCounter)
 			result.Stage = i + 1
+			results = append(results, result)
 
-			m.Lock()
-			positionX, positionY = result.PositionX, result.PositionY
-			velocityX, velocityY = result.VelocityX, result.VelocityY
-			velocity = result.Velocity
 			x, y = result.PositionX, result.PositionY
 			vx, vy = result.VelocityX, result.VelocityY
 			v = result.Velocity
-			m.Unlock()
 
 			timeCounter++
 			burnTime++
-			packetCount++
+		}
+	}
 
-			if packetCount%50 == 0 {
-				time.Sleep(5 * time.Millisecond)
-			}
+	return results
+}
 
-			msg := helpers.StimulationResult{Data: result, Count: packetCount, Flag: true}
-			data, _ := json.Marshal(msg)
-			if err := ws.WriteMessage(websocket.BinaryMessage, data); err != nil {
-				log.Println("WebSocket write error:", err)
-				return
-			}
+func StimulationCalculationByVehicle(ws *websocket.Conn, vehicleID string) {
+	trajectory := ComputeVehicleTrajectory(vehicleID)
+	packetCount := 0
+
+	for _, result := range trajectory {
+		packetCount++
+		if packetCount%50 == 0 {
+			time.Sleep(5 * time.Millisecond)
+		}
+
+		msg := helpers.StimulationResult{Data: result, Count: packetCount, Flag: true}
+		data, _ := json.Marshal(msg)
+		if err := ws.WriteMessage(websocket.BinaryMessage, data); err != nil {
+			log.Println("WebSocket write error:", err)
+			return
 		}
 	}
 

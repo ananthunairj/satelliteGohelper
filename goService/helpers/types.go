@@ -5,7 +5,7 @@ type RocketComponents int
 type StageType string
 
 type DragForceStruct[T float64] struct {
-	Diameter  int
+	Diameter  T
 	VelocityX T
 	VelocityY T
 	Height    T

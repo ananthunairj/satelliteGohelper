@@ -8,8 +8,9 @@ import (
 )
 
 func airDensityCalculator(height float64) float64 {
-	var airdensityAtThisHeight float64 = constants.Rho0 * math.Exp(-float64(height)/constants.H)
-	return helpers.RoundFloatNumbers(airdensityAtThisHeight, 2)
+	clampedHeight := math.Max(0, height)
+	airdensityAtThisHeight := constants.Rho0 * math.Exp(-clampedHeight/constants.H)
+	return helpers.RoundFloatNumbers(airdensityAtThisHeight, 4)
 }
 
 func DragForceCalculator(dragStruct helpers.DragForceStruct[float64]) (helpers.DragResult[float64], error) {

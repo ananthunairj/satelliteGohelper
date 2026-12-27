@@ -7,11 +7,12 @@ type RocketComponentMap map[helpers.StageType]map[helpers.RocketComponents]float
 
 
 const (
-	G0      = 9.81
-	sizeIsp = 3
-	Cd      = 0.5   //drag coeefficient
-	Rho0    = 1.225 //air density
-	H       = 8500  //height for atmosphere(m)
+	G0           = 9.81
+	EarthRadiusM = 6371000.0
+	sizeIsp      = 3
+	Cd           = 0.5   //drag coeefficient
+	Rho0         = 1.225 //air density
+	H            = 8500  //height for atmosphere(m)
 
 )
 const (
